@@ -1,0 +1,11 @@
+{
+  "name": "react-native-harness-adb-boot-hang-repro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "repro": "node repro.mjs"
+  },
+  "dependencies": {
+    "@react-native-harness/platform-android": "1.6.0"
+  }
+}

@@ -1,0 +1,8 @@
+allowBuilds:
+  # Pulled in by the harness via vite. Its postinstall only verifies the platform binary.
+  esbuild: false
+
+# Uncomment and run `pnpm install` to apply the workaround: each boot check gives
+# up after 10s and waitForBoot polls again, so the repro passes in about 11s.
+# patchedDependencies:
+#   '@react-native-harness/platform-android@1.6.0': patches/@react-native-harness__platform-android@1.6.0.patch

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Stands in for adb, answering the calls waitForBoot makes for one emulator.
+# The first `getprop sys.boot_completed` hangs, as a real `adb shell` can while
+# the emulator boots. Every later one reports the emulator as booted.
+echo "adb $*" >> "$FAKE_ADB_LOG"
+case "$*" in
+  devices)
+    printf 'List of devices attached\nemulator-5554\tdevice\n\n' ;;
+  *"emu avd name")
+    printf 'test-avd\nOK\n' ;;
+  *"shell getprop sys.boot_completed")
+    if [ "$(grep -c 'getprop sys.boot_completed' "$FAKE_ADB_LOG")" -eq 1 ]; then
+      sleep 3600
+    fi
+    echo 1 ;;
+  *)
+    echo "fake adb: unexpected call: $*" >&2
+    exit 1 ;;
+esac

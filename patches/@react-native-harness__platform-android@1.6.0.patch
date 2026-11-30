@@ -1,0 +1,36 @@
+diff --git a/dist/adb.js b/dist/adb.js
+index aad98618d41a191ddf878ab0c7a67d025071f32e..b003bb08bbba43e09c6213cd7f0f8a0514434c8a 100644
+--- a/dist/adb.js
++++ b/dist/adb.js
+@@ -274,16 +274,28 @@ const getDangerousPermissions = async (adbId) => {
+     return dangerousPermissions;
+ };
+ export const isBootCompleted = async (adbId) => {
++    // `adb shell` can hang while the emulator boots, so stop waiting after 10s
++    // (killing the call) and let the caller poll again.
++    const check = spawn(getAdbBinaryPath(), ['-s', adbId, 'shell', 'getprop', 'sys.boot_completed'], { timeout: 10000 });
++    check.catch(() => { });
++    let timer;
++    const timedOut = new Promise((resolve) => {
++        timer = setTimeout(() => resolve(null), 10000);
++    });
+     try {
+-        const bootCompleted = await getShellProperty(adbId, 'sys.boot_completed');
+-        return bootCompleted === '1';
++        const result = await Promise.race([check, timedOut]);
++        return result !== null && result.stdout.trim() === '1';
+     }
+     catch (error) {
+-        if (isTransientAdbShellFailure(error)) {
++        if (isTransientAdbShellFailure(error) ||
++            (error instanceof SubprocessError && error.signalName === 'SIGTERM')) {
+             return false;
+         }
+         throw error;
+     }
++    finally {
++        clearTimeout(timer);
++    }
+ };
+ export const stopEmulator = async (adbId) => {
+     await spawn(getAdbBinaryPath(), ['-s', adbId, 'emu', 'kill']);
